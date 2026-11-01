@@ -31,6 +31,7 @@
 \newtheorem{defnt}{Definition}[section]
 \newtheorem{exmpl}{Example}[section]
 \newtheorem{corol}{Corollary}[section]
+\newtheorem{claim}{Claim} % plain claim
 
 % 3.2. Create the color boxes and link them to those counters using "use counter"
 \newtcolorbox[use counter=defnt]{definitionbox}[1]{
@@ -742,6 +743,16 @@ time. We can also keep our tree semi-balanced such that $h \in \Theta(\log n)$.
 
 \section{Lecture 9: Augmented Binary Trees}
 
+\subsection{Set with BST Implementation}
+How can we build this BST? We are given some collection of $n$ objects in key/val pairs and our aim
+is to build a BST. We have 2 possible ways (the second is better)
+\begin{itemize}
+    \item Inset n times: $O(n*height)$
+    \item Sort by $x_i$, key. Put $n/2$ key at the root, then recursively build the binary tree
+        built on the left hand side and on the right hand side: $O(n)$ recursive part, $O(n\log n)$
+        for the sort.
+\end{itemize}
+
 \subsection{Sequences as Binary Trees}
 Suppose we have a sequence $x_0, x_1, ..., x_n$ of elements. One way is to use the same
 construction as before, but with indices as keys. We can instead keep the indices 
@@ -784,16 +795,225 @@ sequence element $X_{k}$.
     the parent as well as the parent's left subtree. (more on this later if I feel up to it)
 \end{proof}
 
+\section{Heaps and Priority Queues}
+
+\subsection{Compact Binary Trees as Arrays and Priority Queues}
+\textbf{Priority Queues} store a set of elements, each with a key which can be considered a
+"priority". Any implementation of the SET interface can be trivially transformed into an implementation of the PQ interface.
+
+\begin{itemize}
+    \item build($A$): initialize a PQ with elements from an iterable $A$.
+    \item insert($x$): inserts a new element $x$
+    \item delete\_max(): returns and deletes the element with the largest key. If two elements
+        have the same largest key, returns and deletes an arbitrary one of them
+\end{itemize}
+
+Balanced search trees (like AVL) implement PQs with build in $\Theta(n\log n)$ and the two dynamic
+operations in $\Theta(\log n)$.
+
+Suppose we wanted to sort with a PQ, then we could build the PQ, then append to an array the result
+of delete\_max repeatedly until our PQ empty, and return the array reversed. Building the PQ takes
+$n\log n$, but for each element $n$, $\log n$ for the dynamic operation so takes $\Theta(n \log n)$.
+
+But, with a less
+naive approach we can have an in-place data structure that improves build to $O(n)$. The resulting
+structure is called a \textbf{heap} (array based instead of pointer based) with an in-place
+sorting algorithm that runs in $O(n\log n)$.
+
+\subsubsection{Arrays as Binary Trees}
+Arrays encode \textbf{compact binary trees}.
+
+\begin{definitionbox}{Compact Binary Tree}
+    A compact binary tree of height $h$ is a binary tree satisfying the following:
+    \begin{itemize}
+        \item All nodes with depth less than $h-1$ have two children.
+        \item At most one node has exactly one child. If such a node exists, it has a left child.
+        \item If $x,y$ have depth $h-1$ and $x$ has more children than $y$, then $x$ precedes $y$
+            in traversal order.
+    \end{itemize}
+    A crucial point is that we don't need to store parent/child pointers. We can compute them
+    with simple arithmetic operations.
+    We can do this since we map elements of an array to nodes in a compact binary tree by going
+    in levels, top to bottom, and left to right.
+\end{definitionbox}
+
+For the node in the tree corresponding to index $i$:
+\begin{enumerate}
+    \item Left child: $L(i) = 2i$
+    \item Right child: $R(i)=2i+1$
+    \item Parent: $P(i)=\lfloor i/2 \rfloor$
+\end{enumerate}
+
+\subsection{Heaps and Priority Queues}
+Heaps use compact binary trees, but we more intuitively view them as trees. We would like to have
+elements with high keys to be close to the root, so it's easy to get them. But keeping the whole
+tree (array) sorted is much too expensive. Rather, we'll impose a much weaker (but cheaper to
+maintain) condition.
+
+\begin{definitionbox}{Heap Property}
+    We say that a binary tree has the \textbf{heap property} if the key of every node is larger than
+    the keys of its children. By transitivity, the key of every node is larger than all keys
+    in its subtree.
+\end{definitionbox}
+
+We use two operations to maintain the Heap Property.
+\begin{enumerate}
+    \item heapify\_up($x$): This restores the Heap Property, assuming for all nodes (array indices)
+        $y \neq x$ and for all ancestors $z$ of $y$, $A[z] > A[y]$.
+    \item heapify\_down($x$): assuming for all nodes $y \neq x$ and for all descendants $z$ of $y$,
+        $A[z] < A[y]$.
+\end{enumerate}
+Both take $\Theta(h)=\Theta(\log n)$ time, where $h$ is the height of the tree.
+
+\subsection{Heap Sort}
+In-place sorting algorithm with worst-case $\Theta(n \log n)$. Here again, we use delete\_max
+repeatedly to store the largest elements at the end of the input array. Our build function that
+runs before our loop takes $O(n)$.
 
 
+\section{Graphs (DFS)}
 
+Note that I won't be going over the DFS algorithm here... since it's quite trivial.
 
+\subsection{Graph Representations}
+To store $G=(V,E)$ we need to store the outgoing edges $Adj(u)$ for all $u \in V$.
+
+We could use a matrix indexed by vertives $u$, $v$, to determine, true, or false, whether an edge
+exists. This gives us constant lookup time, but iteration over the adjacency list of a vertex
+takes $\Theta(|V|)$ no matter how many edges are in the list. This is fast when graphs are dense,
+but is wasteful for sparse graphs (not many edges).
+
+We could also use a SET structure $Adj$ to map $u$ to $Adj(u)$. Then, for each $u$, we need to store
+$Adj(u)$ in another data structure called an \textbf{adjacency list}. It's common to use a direct
+access array or hash table for Adj since we want fast lookup for vertices. For $Adj(u)$ we can use
+an array or linked list since normally only iteration is necessary for edges. Natually, $Adj$ has
+size $\Theta(|V|)$ and $Adj(u)$ size $\Theta(deg(u))$.
+
+Using our set implementation, by the handshaking lemma, $\Sigma_{u \in V} deg(u) \leq 2|E|$, graph
+storable in $\Theta(|V|+|E|)$ space. We'll consider this asymptotic space to be linear time.
+
+\subsection{Topological Sort}
+A \textbf{directed acyclic graph} is a directed graph containing no directed cycle.
+
+A \textbf{topological order} of a graph $G=(V,E)$ is an ordering $N$ on the vertices st. every edge
+$(u,v) \in E$ satisfies $N(u) < N(v)$.
+
+\begin{theorembox}{}
+    A directed graph admits a topological ordering iff it is a DAG.
+\end{theorembox}
+
+First, it's useful to know that a \textbf{finishing order} is the order win which a Full-DFS
+finishes visiting each vertex in $G$.
+
+\begin{claim}
+    If $G=(V,E)$ is a DAG, the reverse of a finishing order is a topological order.
+\end{claim}
+
+\begin{proof}
+    We need to prove, for every edge $(u,v) \in E$ that $u$ is ordered before $v$, that is the visit
+    to $v$ \textbf{finishes} before visiting $u$. We have two cases
+    \begin{itemize}
+        \item If $u$ visited before $v$: before the visit to $u$ finishes, will visit $v$ via their
+            edge or otherwise. Thus, the visit to $v$ finishes before visiting $u$.
+        \item If $v$ visited before $u$: $u$ cannot be reached from $v$ since the graph is
+            acyclic. Thus, the visit to $v$ finishes before visitng $u$.
+    \end{itemize}
+\end{proof}
+
+\begin{claim}
+    If $G$ contains a cycle, Full-DFS will traverse an edge from $v$ to an ancestor of $v$.
+\end{claim}
+
+\begin{proof}
+    Consider a cycle $(v_0,v_1,...,v_k,v_0)$ in $G$. WLOG, let $v_0$ be the first vertex visited
+    by Full-DFS on the cycle. For each $v_i$ before the visit to $v_i$ finishes, will visit
+    $v_{i+1}$ and finish. Will consider the edge $(v_i,v_{i+1})$ and if $v_{i+1}$ has not been 
+    visited, it will be visited now. Thus, before the visit to $v_0$ finishes, it will visit $v_k$
+    (for the first time, by the $v_0$ assumption). So, before the visit to $v_k$ finishes, will
+    consider $(v_k,v_0)$, where $v_0$ is an ancestor of $v_k$.
+\end{proof}
+
+\subsection{Graph Path Problems}
+\begin{itemize}
+    \item Connectivity($G$): is graph $G$ connected?
+    \item Connected\_Components($G$): return a partition of $G$ into maximally connected sub-graphs.
+    \item Single\_Pair\_Reachability($G,s,t$): is there a path in $G$ from $s \in V$ to $t \in V$?
+    \item Single\_Source\_Reachability($G,s$): return all vertices $t \in V$ such that there is a
+        path from $s$ to $t$ in $G=(V,E)$.
+    \item Single\_Pair\_Shortest\_Path($G,s,t$): return the distance $\delta(s,t)$ and a shortest
+        path in $G=(V,E)$ from $s \in V$ to $t \in V$.
+    \item Single\_Source\_Shortest\_Paths($G,s$): return $\delta(s,v)$ for all $v \in V$.
+\end{itemize}
+
+\section{Connectivity}
+\begin{definitionbox}{Connected Component}
+    A connected component of $G$ is a maximal connected subgraph. A maximal conencted subgraph is
+    one that cannot be expanded by adding any more vertices or edges without violating connectivity.
+\end{definitionbox}
+
+\begin{definitionbox}{Strongly Connected}
+    In a directed graph $G$, two vertices $u,v$ are strongly connected if there is both a directed
+    $u-v$ path and a directed $v-u$ path. $G$ is strongly connected if every pair of its vertices
+    is.
+\end{definitionbox}
+
+\begin{definitionbox}{Strongly Connected Component}
+    An SCC is a maximal strongly connected subgraph. We often equate SCC's with their vertex sets
+    and denote the SCC containing $v$ as $[v]$.
+\end{definitionbox}
+
+\subsection{Finding Connected Components}
+We can perform full DFS and the trees in the resulting DFS forest are the CCs.
+
+\begin{proof}
+    We describe our algorithm:
+    
+    DFSVISIT($u,v$): record $[v] := [u]$, for each unvisited out-neighbour $w$ of $v$: 
+    DFSVISIT($v,w$)
+
+    For each unvisited vertex $v$: DFSVISIT($v,v$)
+\end{proof}
+
+\subsection{Finding Strongly Conneted Components}
+
+\paragraph{Kosaraju-Sharir Algorithm}
+
+This algorithm finds all the SCCs of a graph in two passes of FullDFS (we can also do this in one
+pass, but that's much too complicated).
+
+\begin{itemize}
+    \item Input: a directed graph $G$.
+    \item Output: All strongly connected components in $G$.
+    \item Let $G^{rev}$ be $G$ with all edge directions reversed.
+    \item On first pass, run Full-DFS on $G^{rev}$ to enumerate vertices by finish time.
+    \item On second pass, run Full-DFS on $G$ with vertices ordered by reverse finishing time (every
+        time a new DFS tree is needed, start at the last remaining vertex in above enumeration).
+    \item Return the DFS forest produced bt the second Full-DFS. Each DFS tree is one SCC.
+\end{itemize}
+
+\section{Breadth-First Search and Graph Algorithm Reductions}
+
+Similarly to DFS, I've seen BFS so many times that I'll neglect outlining its algorithm here. Just
+know it runs in linear time.
+
+\subsection{Graph Duplication}
+
+One simple but powerful technique to simplify problems by reduction is to duplicate the input graph
+to track some state.
+
+\textbf{Probem}: Given a graph $G=(V,E)$ and two vertices $s,t\in V$, find the shortest even-length
+(possible non-simple i.e. a simple path has no repeated vertices) $s-t$ path. You could modify
+BFS to keep some state while exploring, but that requires analyzing BFS again.
+
+Instead, let's do the following. Represent $E$ as an adjacency matrix, compute SPSP in $G`=(V,E^2)$
+and duplicate $G$ to track the parity state. We can then many-to-one reduce to SPSP. TODO: more on
+this.
 
 
 
 \newpage
 
-\section{Key Formulae and Theorems... Thanks ChatGPT}
+\section{Key Formulae and Theorems}
 
 \subsection{Theorems to Know}
 
