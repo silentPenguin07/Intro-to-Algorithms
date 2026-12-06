@@ -1009,7 +1009,150 @@ Instead, let's do the following. Represent $E$ as an adjacency matrix, compute S
 and duplicate $G$ to track the parity state. We can then many-to-one reduce to SPSP. TODO: more on
 this.
 
+\section{Dijkstra's Algorithm}
+Recall that single-source shortest path (SSSP) finds $\delta(s,v) \forall v \in V$.
 
+\subsection{Relaxation Framework}
+$d \geq \delta$ and in the end we want $d = \delta$. \\
+We use edge relaxation to find the shortest path. This is based on the triangle inequality.
+
+$\delta(a,c) \leq \delta(a,b) + \delta(b,c)$ \\
+Suppose there is some edge $(u,v)$ such that $d(v) > d(u)+ w(u,v)$ where $d(v)$ is infinity (at
+first) or the weight of a path from $s$ to $v$. Then $d \neq \delta$.
+
+We can fix this by "relaxing" $(u,v)$
+
+\newpage
+
+\section{Greedy Algorithms}
+
+With greedy algorithms, we make a decision to solve a problem locally, without the need to solve
+sub-problems first. So, it's an iterartive algorithm that makes locally optimal choices one by one.
+
+The \textbf{greedy choice property} dictates that a locally optimal decision can always be extended
+into a globally optimal solution. "There is an optimal solution that contains the greedy choice."
+
+\subsection{Activity Selection Problem}
+
+\textbf{Input:} we are given $n$ activities $A = \{a_1,...,a_n\}$ where each activity has a start
+time and finish time. We need to pick a set of non-overlapping activities of maximum cardinality.
+
+\paragraph{The Greedy Algorithm}
+
+We process the actvities in order of earliest to latest finish time. When processing an activity, we
+add it if it doesn't overlap with the activities already chosen. Our greedy algorithm always
+chooses, among the activities that start after the last chosen activity ends, the one that ends the earliest. We can do this efficiently by maintaining a record of the finish time of the last activity
+selected. Each time we add an activity, we update our record to be the activity's finish time.
+
+After sorting the activities, our algorithm scans the activities, spending $O(1)$ time to decide
+whether to include the activity and to maintain the record.
+
+Takes $O(n\log n)$ to sort and $O(n)$ to select the activities.
+
+\subsection{A Template for Greedy Algorithms}
+
+\begin{enumerate}
+    \item Order the input in some manner
+    \item Iteratively (recursively) use the Greedy Choice to make decisions
+\end{enumerate}
+
+\subsection{A Template for Greedy Proofs}
+
+\begin{enumerate}
+    \item Identify the greedy choice $g$
+    \item Prove the corresponding Greedy Choice Property (usually by an exchange argument
+    \item Define the sub-problem left after committing to $g$. It musgt be smaller, the rest of an
+        optimal solution containing $g$ must be feasible for it, and greedy after $g$ must be
+        greedy on it (???)
+    \item Prove monotonicity: replacing the sub-solution with one at least as good does not hurt
+        the whole
+\end{enumerate}
+
+\section{Huffman Codes}
+
+Huffman coding is a lossless data compression algorithm that assigns shorter variable-length binary
+codes to frequent symbols and longer codes to rare symbols.
+
+The goal of lossless compression is to send a string of symbols over a network using the smallest
+number of bits possible. The input symbols are from an alphabet $\Sigma$ of $n$ symbols. We write
+$\sigma$ for a symbol. A \textbf{code} maps each symbol $\sigma$ to a bitstring 
+$c_\sigma \in \{0, 1\}$ (binary representation.. don't be intimidated by the notation). 
+
+Any question tree gives a code. A letter's codeword is the sequence of answers on the way from the
+root to its leaf. Different letters get codewords of different lengths. The main strength of
+Hoffman's is \textbf{variable-length encoding}: common symbols get shorter codewords, rare get
+longer ones. All symbols should be at leaves so our code is prefix-free (we don't want the code
+for one letter to be a prefix for another). This way we can decode a symbol with no ambiguity.
+
+\paragraph{The Problem}
+
+We assume the symbols of the message arrive independent and identically distributed; each symbol
+is $\sigma$ with probability  $\mathbb{P} (\sigma) = f_\sigma$ and our probabilities sum to 1.
+
+\textbf{Input:} The frequencies $f_\sigma$ of the $n$ symbols.
+
+\textbf{Output:} A binary tree $T$ with the $n$ symbols at its leaves, minimizing
+
+\begin{align*}
+    \text{cost} (T) = \sum_{\sigma \in \Sigma}^{} f_\sigma d_\sigma
+\end{align*}
+
+the expected number of bits (questions) per symbol.
+
+\subsection{Huffman's Algorithm}
+
+This is a greedy algorithm to construct an optimal prefix-free code. We build the tree bottom-up;
+decide the last question first.
+
+\paragraph{The Algorithm}
+
+\textbf{The greedy choice:} Let $x,y$ be the two symbols with the smallest frequencies, and make
+them siblings. Their parent then behaves like a single new symbol $z$ with frequency
+$f_z = f_x+f_y$.
+
+\textbf{The sub-problem:} The alphabet
+
+\begin{align*}
+    \Sigma ' = \Sigma - \{x,y\} + \{z\}, f_z = f_x+f_y
+\end{align*}
+
+with $n-1$ symbols (its frequencies still sum to 1 so valid input). Solve it, then give $z$'s leaf
+the two children $x,y$.
+
+Iteratively: keep a pool of trees, starting with one single-leaf tree for each symbol (its weight is
+the symbol's frequency). Repeat $n-1$ times:
+\begin{enumerate}
+    \item Remove the two trees whose roots have the smallest weights, say $f_x,f_y$.
+    \item Join them as the two children of a new root with weight $f_z=f_x+f_y$, and put this tree
+        back in the pool.
+\end{enumerate}
+
+The one tree left at the end is the output. Joined trees go back into the pool and compete with
+remaining single leaves; at every moment, the roots in the pool are exactly the symbols of the
+current sub-problem.
+
+\section{Dynamic Programming I}
+
+Dynamic programming is an algorithmic paradigm often used for optimization, like greedy algorithms.
+It generalizes recursion.
+
+\subsection{The Coin Row Problem}
+
+\textbf{Input:} An array $A$ of size $n$ representing a row of $n$ coins with positive (not
+necessarily distinct) values. 
+
+\textbf{Output:} Pick the maximum amount of money subject to the constraint that no two coins 
+adjacent in the row can be picked.
+
+\subsection{A Pure Dynamic Programming Solution}
+
+Initialize an $n+2$ length array memo of zeros. We iterate through memo in reverse, starting from
+index $n-1$ (third to last). Let memo$[i:]$ represent the maximum total value obtainable from
+$A[i:]$ subject to our constraint. At coin $i$ we can either skip the coin (our best bet is our
+optimum on $A[i+1:]=$ memo$[i+1]$ or we can take the coin $A[i] + memo[i+2]$ (our current coin and
+the optimum for the coins we've already seen excluding our adjacent $i+1$).
+
+Return $memo[0]$.
 
 \newpage
 
