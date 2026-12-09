@@ -1026,47 +1026,151 @@ We can fix this by "relaxing" $(u,v)$
 
 \section{Greedy Algorithms}
 
-With greedy algorithms, we make a decision to solve a problem locally, without the need to solve
-sub-problems first. So, it's an iterartive algorithm that makes locally optimal choices one by one.
+Greedy algorithms make the decision to solve the problem locally, without breaking up into subproblems
+first. It's an iterative algorithm that makes locally optimal choices one by one.
 
-The \textbf{greedy choice property} dictates that a locally optimal decision can always be extended
-into a globally optimal solution. "There is an optimal solution that contains the greedy choice."
+They rely on the \textbf{greedy choice property}, which dictates that the locally optimal (greedy)
+choice can always lead to a globally optimal solution. It is normally stated as "There is an optimal
+solution that contains the greedy choice." An important distinction to make is that this is NOT
+saying that ALL optimal solutions contain the greedy choice, just that we can find at least one
+optimal solution containing the greedy choice.
 
-\subsection{Activity Selection Problem}
 
-\textbf{Input:} we are given $n$ activities $A = \{a_1,...,a_n\}$ where each activity has a start
-time and finish time. We need to pick a set of non-overlapping activities of maximum cardinality.
+\begin{examplebox}{Activity Selection Problem}
+    We are given $n$ activities $A= \{ a_1,...,a_n \} $. Each activity $a_i$ has a start time $s_i$
+    and a finish time $f_i$. An activity is associated with the interval $[s_i,f_i)$.
+    
+    Our goal is to select a set of non-overlapping activities of maximum cardinality.
+\end{examplebox}
 
-\paragraph{The Greedy Algorithm}
+Let's first look at the optimal sub-problem property. This is what makes our graph algorithms
+(specifically shortest path ones) work.
 
-We process the actvities in order of earliest to latest finish time. When processing an activity, we
-add it if it doesn't overlap with the activities already chosen. Our greedy algorithm always
-chooses, among the activities that start after the last chosen activity ends, the one that ends the earliest. We can do this efficiently by maintaining a record of the finish time of the last activity
-selected. Each time we add an activity, we update our record to be the activity's finish time.
+\subsection{Optimal Sub-Problem Property}
 
-After sorting the activities, our algorithm scans the activities, spending $O(1)$ time to decide
-whether to include the activity and to maintain the record.
+Let's prove the optimal sub-problem property for our selection problem.
 
-Takes $O(n\log n)$ to sort and $O(n)$ to select the activities.
+\begin{proof}
 
-\subsection{A Template for Greedy Algorithms}
+Consider an optimal set of non-overlapping activities $B=\{b_1,...,b_k\} \subseteq A$. Let
+$A' \subseteq A$ be all activities that do not overlap with $b_1$. We must have that
+$B \setminus b_1$ is an optimal set of non-overlapping activities in $A'$. Otherwise,
+$B$ isn't optimal.
+
+\end{proof}
+
+\subsection{A Shortest Path Solution}
+
+The optimal sub-problem property suggests a shortest path solution. We went sets of non-conflicting
+activities to correspond to paths (we can only "get there" if the activities aren't overlapping).
+Paths are ordered; execution of a schedule and the proof of the optimal subproblem suggest we order
+in the order of occurrence of activities.
+
+We first create a DAG $G=(A,E)$ where $E$ contains an edge from $x$ to $y$ iff $(f_x \leq s_y)$. We
+want a longest path, which corresponds to a maximum size schedule. Just add a supersource $s$ with
+outgoing edges to all activities, set all weights to $-1$ and DAG SP from $s$. Return the resulting
+optimal set.
+
+\subsection{A Greedy Algorithm}
+Let's observe the structure of an optimal solution. Let $a \in A$ be our earliest finishing activity.
+Then the out-neighbours of $a$ are a superset of every other activity's out-neighbours.
+
+We claim that this means at least one longest path contains $a$. This is our \textbf{Greedy Choice
+Property}. We show there is at least one optimal solution that contains the greedy choice.
+
+\begin{proof}
+    Consider a longest path $\pi$ and let $a' \neq a$ be the first activity in $\pi$. As $a$'s out-
+    neighbours include all out-neighbours of $a'$, we can exchange $a$ for $a'$ in $\pi$ and the
+    cardinality of our set remains the same.
+\end{proof}
+
+Suppose we instead chose $a$ to be the interval with the earliest start time. We can prove this
+choice does not have the GCP by providing a short counterexample.
+
+\begin{proof}
+    Let $A = \{ (1,5), (2,3), (4,5) \}$. Our optimal solution here is $O = \{ (2,3), (4,5) \}$.
+    Suppose we replace $(2,3)$ with $(1,5)$ (our activity with the earliest start time). Then
+    this overlaps with $(4,5)$, which violates our non-overlapping condition, so we must remove
+    $(4,5)$. Our new solution $|O'|=1<|O|$ which is suboptimal.
+\end{proof}
+
+\paragraph{Greedy Solution}
+Let's return to our activities problem. If not obvious before, our greedy algorithm is to choose,
+among the activities that start after the last chosen activity ends, the one that ends the
+earliest. We first sort the activities by temporal order, then greedily scan through.
+Takes $O(\log n)$ to sort and $O(n)$ to select activities.
+
+\subsection{Proving Correctness}
+We claim that our greedy algorithm produces an optimal strategy. In general, to prove correctness
+we follow a formula:
 
 \begin{enumerate}
-    \item Order the input in some manner
-    \item Iteratively (recursively) use the Greedy Choice to make decisions
+    \item Identify the Greedy Choice $g$
+    \item Prove the corresponding Greedy Choice Property (usually by an exchange argument as above)
+    \item Define the remaining subproblem after committing to $g$. It must be smaller, rest of an
+        optimal solution containing $g$ must be feasible (i.e. swapping doesn't cause any violations),
+        and our greedy algorithm after $g$ must behave the same as when it picked $g$.
+    \item \textbf{Monotonicity Proof}: replacing the sub-solution with one at least as good does not
+        hurt the whole (this is worded awfully).
 \end{enumerate}
 
-\subsection{A Template for Greedy Proofs}
+We put it all together with strong induction. Take an optimal $S=\{g\} \cup S'$ (Greedy Choice
+Property) and $GREEDY = \{g\} \cup G'$. By the inductive hypothesis, $G'$ is at least as good as $S'$
+on the sub-problem (our IH is that GREEDY is optimal on every smaller instance i.e. GREEDY gives an 
+answer at least as good as $S'$ when we fix $g$). By monotonicity, $\{g\} \cup G'$ is at least as 
+good as $\{g\} \cup S'=S$.
 
-\begin{enumerate}
-    \item Identify the greedy choice $g$
-    \item Prove the corresponding Greedy Choice Property (usually by an exchange argument
-    \item Define the sub-problem left after committing to $g$. It musgt be smaller, the rest of an
-        optimal solution containing $g$ must be feasible for it, and greedy after $g$ must be
-        greedy on it (???)
-    \item Prove monotonicity: replacing the sub-solution with one at least as good does not hurt
-        the whole
-\end{enumerate}
+\begin{examplebox}{Hitting Intervals}
+    Given $n$ intervals $\{l_1,...,l_n\}$ of positive integers where each interval has the form
+    $[a_i,b_i]$, we say that a point $p$ hits an interval $l$ if $p \in l$. All points are assumed
+    to be integers. The goal is to compute the minimum size of a set $P$ of points where every
+    interval is hit by some $p \in P$.
+
+    1) Prove that the following are not good choices for GCP:
+    \begin{itemize}
+        \item There is an optimal set of points that includes any point in the interval with
+            smallest end point
+        \item There is an optimal set of points that includes the end point of the interval with
+            smallest start point
+        \item There is an optimal set of points that includes the point that hits the most
+            intervals.
+    \end{itemize}
+
+    2) Which is a good choice for the GCP? State and prove.
+
+    3) Design, analyze, and prove correctness of a GREEDY algorithm for the problem.
+\end{examplebox}
+
+\paragraph{1a}
+
+\begin{proof}
+    Suppose we have intervals $\{ [1,4],[3,5],[7,8] \}$. An optimal set is $P=\{3,7\}$. Suppose we 
+    instead take a point in the interval with the smallest end point, 1. Then, since $[3,5]$ and
+    $[7,8]$ are disjoint, we need at least 2 more points to hit every interval, which has 
+    cardinality at least $3 > |P|$. Thus, our GCP is not suitable.
+\end{proof}
+
+\paragraph{1b}
+
+\begin{proof}
+    Consider the set of intervals $\{ [1,4], [2,3] \}$. An optimal set is $P=\{2\}$. Suppose we
+    instead take the end point of the interval with the smallest start point, $4$. Then we need
+    at least one more point to hit every interval, since 4 does not hit $[2,3]$, so any valid
+    set containing 4 has cardinality at least $2 > |P|$. Thus, our GCP is not suitable.
+\end{proof}
+
+\paragraph{1c}
+
+\begin{proof}
+    Consider the intervals $\{[1,3],[2,4],[3,4],[4,6],[4,7],[6,8]\}$. An optimal solution is
+    $P=\{3,6\}$. Suppose we instead take the point that hits the most intervals, 4. Then we need
+    at least 2 other points to hit every interval, since 4 does not hit the first and last
+    intervals and they are disjoint. So, any valid set containing 4 has cardinality at least 
+    $3 > |P|$. Thus, our GCP is not suitable.
+\end{proof}
+
+
+\paragraph{2}
 
 \section{Huffman Codes}
 
@@ -1106,11 +1210,11 @@ decide the last question first.
 
 \paragraph{The Algorithm}
 
-\textbf{The greedy choice:} Let $x,y$ be the two symbols with the smallest frequencies, and make
+\paragraph{The greedy choice:} Let $x,y$ be the two symbols with the smallest frequencies, and make
 them siblings. Their parent then behaves like a single new symbol $z$ with frequency
 $f_z = f_x+f_y$.
 
-\textbf{The sub-problem:} The alphabet
+\paragraph{The sub-problem:} The alphabet
 
 \begin{align*}
     \Sigma ' = \Sigma - \{x,y\} + \{z\}, f_z = f_x+f_y
@@ -1131,6 +1235,46 @@ The one tree left at the end is the output. Joined trees go back into the pool a
 remaining single leaves; at every moment, the roots in the pool are exactly the symbols of the
 current sub-problem.
 
+\subsection{Observations of a Tree}
+
+\begin{itemize}
+    \item Observation 1 (O1): Any optimal tree is a full binary tree (every node has either 0 or 2
+        children). Otherwise, some node has only one child. We remove this node and replace it with
+        its child; every leaf below moves up one level so the cost does not increase. As a consequence,
+        in an optimal tree with $n \geq 2$ leaves, a leaf of maximum depth has a sibling, and
+        that sibling is also a leaf.
+
+    \item Observation 2 (O2): Exchange two symbols $i,j$ between their leaves (the tree shape unchanged).
+        Moving the less frequent symbol to the deeper leaf never increases the cost. That is,
+        in an optimal tree, $f_i < f_j \implies d_i \geq d_j$. When the frequencies are equal,
+        either order is optimal.
+\end{itemize}
+
+\subsection{Greedy Choice Property and Optimality}
+
+\paragraph{Claim (GCP)} We claim that there is an optimal tree in which the two smallest frequencies,
+$x,y$ are siblings.
+
+\begin{proof}
+    We start with an optimal tree $T$ and transform it into a tree $T*$ in which $x,y$ are siblings,
+    without increasing the const. (The shape of the tree remains the same, only which symbol sits
+    at which leaf is altered).
+
+    Let $f_1 \leq f_y$ be the two smallest frequencies. By O1, $T$ is a full binary tree since it's
+    optimal. Take $a$ the symbol at a leaf of maximum depth and its sibling $b$ which is also a leaf
+    by O1. Swap $x$ and $a$, which doesnt increase the cost by O2 and swap $y$ with whatever symbol
+    is now in the sibling leaf of $x$. Similarly, by O2 the cost does not increase.
+
+    Now $x,y$ are siblings and our cost of $T*$ is no greater than the cost of $T$, thus $T*$ is
+    optimal.
+\end{proof}
+
+\subsubsection{Optimality}
+
+\begin{theorembox}{}
+    Huffman's algorithm outputs a minimum-cost tree, however it breaks ties.
+\end{theorembox}
+
 \section{Dynamic Programming I}
 
 Dynamic programming is an algorithmic paradigm often used for optimization, like greedy algorithms.
@@ -1149,10 +1293,47 @@ adjacent in the row can be picked.
 Initialize an $n+2$ length array memo of zeros. We iterate through memo in reverse, starting from
 index $n-1$ (third to last). Let memo$[i:]$ represent the maximum total value obtainable from
 $A[i:]$ subject to our constraint. At coin $i$ we can either skip the coin (our best bet is our
-optimum on $A[i+1:]=$ memo$[i+1]$ or we can take the coin $A[i] + memo[i+2]$ (our current coin and
+optimum on $A[i+1:]=$ memo$[i+1]$) or we can take the coin $A[i] + memo[i+2]$ (our current coin and
 the optimum for the coins we've already seen excluding our adjacent $i+1$).
 
 Return $memo[0]$.
+
+\subsection{Thinking Toward a Dynamic Programming Solution}
+
+\begin{enumerate}
+    \item We first recognize the recursive nature of the problem. Our initial step was to understand
+        the necessary sequence of decisions: we considered coins from left to right. Once that's
+        established, we list the cases to consider: for each coin, we either pick it, or we don't.
+        Then, we understand how the solution relies on the set of possible decisions plus the
+        corresponding recursive calls.
+    \item We need to then udnerstand the structure of the inputs to the recursive calls: the input
+        to all recursive calls are subarrays of the form $A[j:n]$, so we can change the input
+        to be $j$ instead.
+    \item Quantify the number of possible inputs to recursive calls.
+    \item Make then memo the central point: we formally define $memo(i)$ as the maximum value of
+        coins from the subarray $A[i:]$.
+    \item Demonstrate how the memo can be filled iteratively: in this case it's back to front.
+    \item Show how the output depends on the memo: in our case it was just $memo[0]$.
+\end{enumerate}
+
+\subsection{Elements of a Dynamic Programming Solution}
+
+We write with the following \textbf{SRTBOT} framework:
+
+\begin{itemize}
+    \item \textbf{S} Formally define the subproblems.
+    \item \textbf{R} Describe the relationship between different subproblems. Show how each can
+        be computed as a function of other subproblems.
+    \item \textbf{T} The relations give us a dependency grpah, with subproblems as vertices
+        and edges from each subproblem to those it depends on. This graph must be acyclic
+        to prevent infinite recursion. So, we topological sort it; in a pure DP, the
+        memo can be filled out in \textbf{reverse topological order}.
+    \item \textbf{B} Identify the base case(s). These are sinks in the dependency graph
+        (they don't depend on other subproblems)
+    \item \textbf{O} Define the output.
+    \item \textbf{T} Analyze the runtime. Often this is the product of the number of entries of
+        $M$ times the work done for each entry.
+\end{itemize}
 
 \newpage
 
